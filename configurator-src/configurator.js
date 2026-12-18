@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { analyseRoom, fallbackRoom, fovFromFocal35, roomDepth, roomBasis, lightFromPhoto } from './room-math.js';
 import { photoFromFile, photoFromUrl, depthFromPng, prepareDepth, depthFromPhoto, thumbPixels, envCanvas } from './room.js';
+import { createAR, arSupport } from './ar.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
@@ -72,6 +73,35 @@ function init(root) {
         nameEl.textContent = b.querySelector('b').textContent;
         subEl.textContent = b.querySelector('small').textContent;
       }
+    });
+  }
+
+  /* floating call to action: shown while the configurator is on screen, carries the choice to the sign-up form */
+  const cta = document.querySelector('[data-config-cta]');
+  if (cta) {
+    document.body.appendChild(cta);                       // fixed to the window, whatever the section's transforms
+    const ctaName = cta.querySelector('[data-cta-name]'), ctaImg = cta.querySelector('[data-cta-img]');
+    const form = document.querySelector('[data-form]');
+    const choice = () => {
+      const f = buttons.find((b) => b.getAttribute('aria-checked') === 'true') || buttons[0];
+      const m = root.querySelector('[data-model][aria-checked="true"] span');
+      return { f, text: f.querySelector('b').textContent + (m ? ' · ' + m.textContent : '') };
+    };
+    const refresh = () => { const c = choice(); ctaName.textContent = c.f.querySelector('b').textContent; ctaImg.src = c.f.querySelector('img').src; };
+    new MutationObserver(refresh).observe(root, { subtree: true, attributes: true, attributeFilter: ['aria-checked'] });
+    refresh();
+    let seen = false;
+    const show = () => {
+      const on = seen && !root.classList.contains('is-picking');
+      cta.classList.toggle('is-on', on); document.documentElement.classList.toggle('cta-on', on);
+    };
+    new IntersectionObserver((es) => { seen = es[0].isIntersecting; show(); }, { threshold: 0.25 }).observe(root.querySelector('.config__body') || root);
+    new MutationObserver(show).observe(root, { attributes: true, attributeFilter: ['class'] });
+    cta.addEventListener('click', () => {
+      if (!form) return;
+      const c = choice(), box = form.querySelector('[data-form-choice]'), inp = form.querySelector('[name="interest"]');
+      if (inp) inp.value = c.text;
+      if (box) { box.querySelector('b').textContent = c.text; box.hidden = false; }
     });
   }
 
@@ -145,6 +175,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   renderer.setClearColor(0x000000, 0);
 
   const scene = new Scene();
+  const stage = new Group(); scene.add(stage);   // holds the piece and its shadow; moved in live AR
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.06).texture;
   scene.environmentIntensity = 0.72;
@@ -191,7 +222,8 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     repA: { value: new Vector2(1, 1) }, repB: { value: new Vector2(1, 1) },
     nsA: { value: 1 }, nsB: { value: 1 },
     uWipe: { value: -1 },
-    uX: { value: new Vector2(-1.2, 1.2) }
+    uX: { value: new Vector2(-1.2, 1.2) },
+    uStageInv: { value: new Matrix4() }
   };
   const mats = [];   // every fabric material; the look is applied to all of them
 
@@ -207,8 +239,8 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U, own);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec2 vUv0;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvUv0 = uv;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec2 vUv0;\nuniform mat4 uStageInv;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (uStageInv * modelMatrix * vec4(transformed, 1.0)).xyz;\nvUv0 = uv;');
       const pre = `
         varying vec3 vWPos; varying vec2 vUv0;
         uniform sampler2D mapB; uniform sampler2D nrmB; uniform sampler2D detailN; uniform float uDetail;
@@ -293,6 +325,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
       });
       scene.add(obj);
       const shadow = buildContactShadow(renderer, scene, obj, box);
+      stage.add(obj); stage.add(shadow);
       obj.visible = false; shadow.visible = false;
       const size = box.getSize(new Vector3());
       return { id, def, obj, box, size, fabric, shadow };
@@ -519,7 +552,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     if (running || !ready) return;
     running = true;
     const tick = (now) => {
-      if (!visible || document.hidden) { running = false; return; }
+      if (!visible || document.hidden || (arApi && arApi.active)) { running = false; return; }
       frame(now);
       requestAnimationFrame(tick);
     };
@@ -543,10 +576,6 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     bar: root.querySelector('[data-room-bar]'),
     file: root.querySelector('[data-room-file]'),
     tools: root.querySelector('.config__roomtools'),
-    adjust: root.querySelector('.config__adjust'),
-    adjustBtn: root.querySelector('[data-room-adjust]'),
-    scale: root.querySelector('[data-room-scale]'),
-    tilt: root.querySelector('[data-room-tilt]'),
     modes: Array.from(root.querySelectorAll('[data-mode]'))
   };
   const msg = (k) => { const el = root.querySelector('[data-room-msg="' + k + '"]'); return el ? el.textContent : ''; };
@@ -648,9 +677,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     const tex = new CanvasTexture(d.envCanvas);
     tex.mapping = EquirectangularReflectionMapping; tex.colorSpace = SRGBColorSpace;
     room.env = pmrem.fromEquirectangular(tex).texture; tex.dispose();
-    room.tilt = 0; room.H = CAM_H; room.userMoved = false;
-    if (ui.scale) ui.scale.value = 0;
-    if (ui.tilt) ui.tilt.value = 0;
+    room.tilt = 0; room.roll = 0; room.H = CAM_H; room.userMoved = false;
     placeDefault();
   }
 
@@ -683,7 +710,9 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   }
 
   function currentN() {
-    const [nx, ny, nz] = room.data.n, a = room.tilt;
+    // the floor as estimated, then tilted (pitch) and slanted (roll) by the visitor's hand
+    const [nx0, ny0, nz] = room.data.n, a = room.tilt || 0, r = room.roll || 0;
+    const nx = nx0 * Math.cos(r) - ny0 * Math.sin(r), ny = nx0 * Math.sin(r) + ny0 * Math.cos(r);
     return [nx, ny * Math.cos(a) - nz * Math.sin(a), ny * Math.sin(a) + nz * Math.cos(a)];
   }
   // the part of the photo the view shows (object-fit: cover)
@@ -737,6 +766,25 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     room.psi = room.goalPsi = best.psi;
   }
 
+  // is this floor spot hidden behind something in the photo (a wall, a cupboard)?
+  function behindRoom(x, z) {
+    const d = room.data; if (!d || d.noDepth) return false;
+    const basis = roomBasis(currentN()), H = room.H;
+    const X = [0, 1, 2].map((c) => basis[0][c] * x + basis[1][c] * (0.05 - H) + basis[2][c] * z);
+    if (X[2] > -0.05) return false;
+    const u = 0.5 + X[0] / -X[2] / (2 * d.tanH), v = 0.5 - X[1] / -X[2] / (2 * d.tanV);
+    if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+    if (!d.floorTop) {
+      // per column of the photo: the farthest row that is still floor (3 floor pixels in a row, to skip noise)
+      d.floorTop = new Int16Array(d.w).fill(d.h);
+      for (let x = 0; x < d.w; x++) for (let y = 0; y < d.h - 2; y++) {
+        if (d.floor[y * d.w + x] && d.floor[(y + 1) * d.w + x] && d.floor[(y + 2) * d.w + x]) { d.floorTop[x] = y; break; }
+      }
+    }
+    // beyond the far edge of the floor in that column: behind a wall
+    const px = Math.min(d.w - 1, Math.floor(u * d.w)), py = Math.floor(v * d.h);
+    return py < d.floorTop[px] - 2;
+  }
   function roomCamera() {
     const d = room.data; if (!d) return;
     const vis = visibleUV();
@@ -784,7 +832,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   function enterRoom() {
     if (!room.data) { openPicker(); return; }
     room.on = true; markMode(true);
-    root.classList.add('is-room'); ui.tools.hidden = false;
+    root.classList.add('is-room'); root.classList.remove('room-hint-off'); ui.tools.hidden = false;
     if (zoomed) resetView();
     scene.add(rig); rig.add(camera); camera.add(roomMeshes);
     scene.environment = room.env; rim.intensity = 0;
@@ -794,7 +842,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   }
   function leaveRoom() {
     room.on = false; markMode(false);
-    root.classList.remove('is-room'); ui.tools.hidden = true; toggleAdjust(false);
+    root.classList.remove('is-room'); ui.tools.hidden = true;
     camera.remove(roomMeshes); rig.remove(camera); scene.remove(rig);
     camera.clearViewOffset(); camera.quaternion.identity();
     scene.environment = studio.env; scene.environmentIntensity = studio.envI; scene.environmentRotation.set(0, studio.envRot, 0);
@@ -819,17 +867,25 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     ray.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     return ray.intersectObject(model.obj, true).length > 0;
   }
+  /* direct control, as in the studio: drag the piece to move it over the floor; drag beside it to turn it
+     (sideways) and tilt it to the floor's angle (up and down); twist two fingers to straighten a slant;
+     tap the floor to send it there. */
   function roomDown(e) {
     room.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     room.moved = 0;
     if (room.pointers.size === 2) {
       const [a, b] = [...room.pointers.values()];
-      room.twist = { a0: Math.atan2(b.y - a.y, b.x - a.x), psi0: room.goalPsi }; room.grab = null; room.userMoved = true;
-    } else if (onFurniture(e)) {
-      const h = floorHit(e);
-      if (h) { room.grab = { dx: room.P.x - h.x, dz: room.P.z - h.z }; room.userMoved = true; }
-      view.classList.add('is-grabbing');
+      room.twist = { a0: Math.atan2(b.y - a.y, b.x - a.x), roll0: room.roll }; room.grab = null; room.spin = null;
+    } else if (room.pointers.size === 1) {
+      room.grab = null; room.spin = null;
+      if (onFurniture(e)) {
+        // the piece follows the pointer at the size it has now; only the size buttons change its size
+        const a = new Vector3(0, 0, 0).project(camera), r = canvas.getBoundingClientRect();
+        room.grab = { ox: r.left + (a.x + 1) / 2 * r.width - e.clientX, oy: r.top + (1 - a.y) / 2 * r.height - e.clientY, dist: Math.hypot(room.P.x, room.P.z) };
+        room.goalP.copy(room.P);
+        view.classList.add('is-grabbing');
+      } else room.spin = { x: e.clientX, y: e.clientY };
     }
     lastInteract = performance.now();
   }
@@ -839,27 +895,46 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
       return;
     }
     const p = room.pointers.get(e.pointerId);
-    room.moved += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y);
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    room.moved += Math.abs(dx) + Math.abs(dy);
     p.x = e.clientX; p.y = e.clientY;
     if (room.twist && room.pointers.size >= 2) {
       const [a, b] = [...room.pointers.values()];
-      room.goalPsi = room.twist.psi0 - (Math.atan2(b.y - a.y, b.x - a.x) - room.twist.a0);
+      room.roll = MathUtils.clamp(room.twist.roll0 + (Math.atan2(b.y - a.y, b.x - a.x) - room.twist.a0), -0.3, 0.3);
+      room.userMoved = true; roomCamera();
     } else if (room.grab) {
-      const h = floorHit(e);
-      if (h) { room.goalP.set(h.x + room.grab.dx, 0, h.z + room.grab.dz); room.P.copy(room.goalP); clampP(); }
+      moveTo(e.clientX + room.grab.ox, e.clientY + room.grab.oy, room.grab.dist);
+    } else if (room.spin && room.moved > 4) {
+      const k = 2.6 / Math.max(320, view.clientWidth);
+      room.goalPsi += dx * k; room.psi = room.goalPsi;
+      room.tilt = MathUtils.clamp(room.tilt + dy * k * 0.35, -0.35, 0.35);
+      room.userMoved = true; view.classList.add('is-grabbing'); roomCamera();
     }
-    lastInteract = performance.now();
+    lastInteract = performance.now(); hideRoomHint();
   }
   function roomUp(e, cancel) {
     if (!room.pointers.has(e.pointerId)) return;
     room.pointers.delete(e.pointerId);
-    if (!cancel && !room.grab && !room.twist && room.moved < 8) {
-      const h = floorHit(e);
-      if (h) { room.goalP.set(h.x, 0, h.z); clampP(); room.userMoved = true; }
+    if (!cancel && room.spin && room.moved < 8) {
+      moveTo(e.clientX, e.clientY, Math.hypot(room.P.x, room.P.z));
     }
     if (room.pointers.size < 2) room.twist = null;
-    if (room.pointers.size === 0) { room.grab = null; view.classList.remove('is-grabbing'); }
+    if (room.pointers.size === 0) { room.grab = null; room.spin = null; view.classList.remove('is-grabbing'); }
   }
+  /* put the piece's foot point on the floor under this screen point, keeping its distance (and so its size on
+     screen): the room is measured larger or smaller around it instead, as the size buttons do */
+  function moveTo(x, y, dist) {
+    const h = floorHit({ clientX: x, clientY: y });
+    if (!h || h.z > -0.2) return;
+    const d = Math.hypot(h.x, h.z); if (d < 1e-3) return;
+    const H = MathUtils.clamp(room.H * dist / d, CAM_H * 0.35, CAM_H * 2.5), f = H / room.H;
+    const nx = h.x * f, nz = h.z * f, sH = room.H;
+    room.H = H;
+    if (behindRoom(nx, nz) && !behindRoom(room.P.x, room.P.z)) { room.H = sH; return; }   // stop at the wall
+    room.P.set(nx, 0, nz); room.goalP.copy(room.P);
+    room.userMoved = true; roomCamera();
+  }
+  function hideRoomHint() { root.classList.add('room-hint-off'); }
   function clampP() {
     // keep it in front of the camera and within a sensible distance
     const g = room.goalP, r = Math.hypot(g.x, g.z), rMin = model ? Math.max(model.size.x, model.size.z) * 0.45 + 0.6 : 1;
@@ -870,11 +945,69 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   function roomFrame(dt) {
     const k = 1 - Math.pow(0.0008, dt);
     room.P.lerp(room.goalP, room.grab ? 1 : k);
-    room.psi += (room.goalPsi - room.psi) * (room.twist ? 1 : k);
+    room.psi += (room.goalPsi - room.psi) * k;
     roomRig();
   }
 
+  /* phones: "In jouw kamer" opens the camera (live AR) instead of the photo picker */
+  const phone = matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches;
+  let arCan = { webxr: false, quicklook: false }, arApi = null;
+  const arRoot = document.querySelector('[data-ar]');
+  const note = root.querySelector('.config__note') || Object.assign(document.createElement('p'), { className: 'config__note', hidden: true });
+  if (!note.parentNode) view.appendChild(note);
+  let noteT = 0;
+  function showNote(k, ms) {
+    const el = arRoot && arRoot.querySelector('[data-ar-msg="' + k + '"]');
+    note.textContent = el ? el.textContent : ''; note.hidden = false;
+    clearTimeout(noteT); if (ms) noteT = setTimeout(() => { note.hidden = true; }, ms);
+  }
+  if (arRoot) {
+    document.body.appendChild(arRoot);                     // the overlay covers the whole screen in AR
+    arSupport().then((r) => { arCan = r; root.classList.toggle('has-ar', phone && (r.webxr || r.quicklook)); });
+    const arMsg = (k) => { const el = arRoot.querySelector('[data-ar-msg="' + k + '"]'); return el ? el.textContent : ''; };
+    arApi = createAR({
+      renderer, scene, stage, key, U, mats, getModel: () => model,
+      frame: (now) => fabricFrame(now),
+      ui: { root: arRoot, hint: arRoot.querySelector('.ar__hint'), size: arRoot.querySelector('[data-ar-pct]'), msg: arMsg },
+      onEnter: () => {
+        if (room.on) leaveRoom();
+        closePicker(); rim.intensity = 0.35;
+        // furniture and fabric chips, copies of the ones on the page
+        const mdl = arRoot.querySelector('.ar__models'), fab = arRoot.querySelector('.ar__fabrics');
+        mdl.innerHTML = ''; fab.innerHTML = '';
+        const copy = (src, into) => src.forEach((b) => {
+          const c = b.cloneNode(true); c.removeAttribute('id'); into.appendChild(c);
+          c.addEventListener('click', () => { b.click(); setTimeout(sync, 0); });
+        });
+        copy(root.querySelectorAll('.config__models [data-model]'), mdl);
+        copy(root.querySelectorAll('.config__fabrics [data-fabric]'), fab);
+        sync();
+      },
+      onExit: () => { rim.intensity = studio.rimI; markMode(false); resize(); snapCamera(); loop(); }
+    });
+    function sync() {
+      arRoot.querySelectorAll('[data-model], [data-fabric]').forEach((c) => {
+        const sel = c.dataset.model ? '.config__models [data-model="' + c.dataset.model + '"]' : '.config__fabrics [data-fabric="' + c.dataset.fabric + '"]';
+        const o = root.querySelector(sel); if (o) c.setAttribute('aria-checked', o.getAttribute('aria-checked'));
+      });
+    }
+  }
+  function openLive() {
+    if (arCan.webxr) {
+      markMode(true);
+      arApi.start().catch((e) => { console.warn('AR', e); markMode(false); showNote('none', 5000); openPicker(); });
+      return true;
+    }
+    if (arCan.quicklook && model && cur) {
+      showNote('ql');
+      arApi.quickLook(cur).catch((e) => console.warn('Quick Look', e)).finally(() => { note.hidden = true; });
+      return true;
+    }
+    return false;
+  }
+
   ui.modes.forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.mode === 'room' && phone && arApi) { if (openLive()) return; showNote('none', 5000); }
     if (b.dataset.mode === 'room') { if (room.data) enterRoom(); else openPicker(); }
     else { closePicker(); if (room.on) leaveRoom(); }
   }));
@@ -882,18 +1015,12 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   root.querySelectorAll('[data-room-new]').forEach((b) => b.addEventListener('click', openPicker));
   root.querySelectorAll('[data-room-sample]').forEach((b) => b.addEventListener('click', () => loadRoom('sample', b.dataset.roomSample)));
   if (ui.file) ui.file.addEventListener('change', () => { const f = ui.file.files && ui.file.files[0]; if (f) loadRoom('file', f); ui.file.value = ''; });
-  root.querySelectorAll('[data-room-rotate]').forEach((b) => b.addEventListener('click', () => { room.goalPsi += (+b.dataset.roomRotate) * Math.PI / 8; room.userMoved = true; loop(); }));
-  function toggleAdjust(on) {
-    if (!ui.adjust) return;
-    ui.adjust.hidden = !on; if (ui.adjustBtn) ui.adjustBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
-  }
-  if (ui.adjustBtn) ui.adjustBtn.addEventListener('click', () => toggleAdjust(ui.adjust.hidden));
-  if (ui.scale) ui.scale.addEventListener('input', () => {
-    const H = CAM_H * Math.pow(1.7, -(+ui.scale.value));
+  root.querySelectorAll('[data-room-size]').forEach((b) => b.addEventListener('click', () => {
+    // bigger piece = the room measured smaller around it (the camera height scales the whole room)
+    const H = MathUtils.clamp(room.H * Math.pow(1.08, -(+b.dataset.roomSize)), CAM_H * 0.5, CAM_H * 2);
     room.P.multiplyScalar(H / room.H); room.goalP.multiplyScalar(H / room.H);
-    room.H = H; roomCamera(); loop();
-  });
-  if (ui.tilt) ui.tilt.addEventListener('input', () => { room.tilt = (+ui.tilt.value) * MathUtils.degToRad(12); roomCamera(); loop(); });
+    room.H = H; room.userMoved = true; roomCamera(); loop();
+  }));
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('is-picking')) closePicker(); });
 
   // first paint: the chosen model and the chosen fabric, then everything else in the background
@@ -908,9 +1035,9 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   preloadRest(); preloadModels();
 
   // debug / QA hooks
-  room.debug = { floorShadowMat, wallShadowMat, key, rig, roomMeshes, getModel: () => model, scene,
+  room.debug = { behindRoom, floorShadowMat, wallShadowMat, key, rig, roomMeshes, getModel: () => model, scene,
     screenOf: () => { const b = new Box3().setFromObject(model.obj), c = b.getCenter(new Vector3()); c.y = b.min.y + (b.max.y - b.min.y) * 0.4; c.project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (c.x + 1) / 2 * r.width, y: r.top + (1 - c.y) / 2 * r.height }; } };
-  window.WOW_CONFIG = { select, setModel, room, loadRoom, enterRoom, leaveRoom, setView: (theta, phi, r) => { if (theta != null) goal.theta = sph.theta = theta; if (phi != null) goal.phi = sph.phi = phi; if (r != null) goal.r = sph.radius = r; }, zoomTo: (x, y, z) => zoomTo(new Vector3(x, y, z)), mats, renderer };
+  window.WOW_CONFIG = { select, setModel, room, loadRoom, enterRoom, leaveRoom, ar: () => ({ api: arApi, can: arCan, stage, phone }), quickLook: () => arApi.quickLook(cur), setView: (theta, phi, r) => { if (theta != null) goal.theta = sph.theta = theta; if (phi != null) goal.phi = sph.phi = phi; if (r != null) goal.r = sph.radius = r; }, zoomTo: (x, y, z) => zoomTo(new Vector3(x, y, z)), mats, renderer };
   return { select, setModel };
 }
 

@@ -258,16 +258,10 @@
 <button aria-pressed="false" data-mode="room" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span data-i18n="c42">In jouw kamer</span></button>
 </div>
 <div class="config__roomtools" hidden="">
-<button aria-label="Draai linksom" class="config__tool config__tool--icon" data-i18n-attr="aria-label:c43" data-room-rotate="-1" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
-<button aria-label="Draai rechtsom" class="config__tool config__tool--icon" data-i18n-attr="aria-label:c44" data-room-rotate="1" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg></button>
-<button aria-expanded="false" class="config__tool" data-room-adjust="" type="button"><span data-i18n="c45">Afstellen</span></button>
+<div class="config__size" role="group"><button aria-label="Kleiner" class="config__tool config__tool--icon" data-i18n-attr="aria-label:c43" data-room-size="-1" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><span data-i18n="c47">Grootte</span><button aria-label="Groter" class="config__tool config__tool--icon" data-i18n-attr="aria-label:c44" data-room-size="1" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div>
 <button class="config__tool" data-room-new="" type="button"><span data-i18n="c46">Andere foto</span></button>
-<div class="config__adjust" hidden="">
-<label><span data-i18n="c47">Grootte</span><input data-room-scale="" max="1" min="-1" step="0.01" type="range" value="0"/></label>
-<label><span data-i18n="c48">Kanteling vloer</span><input data-room-tilt="" max="1" min="-1" step="0.01" type="range" value="0"/></label>
 </div>
-</div>
-<span aria-hidden="true" class="config__roomhint" data-i18n="c60">Sleep het meubel of tik op de vloer om het te verplaatsen · draai met twee vingers</span>
+<span aria-hidden="true" class="config__roomhint" data-i18n="c60">Sleep het meubel om het te verplaatsen · sleep ernaast om te draaien en te kantelen · twee vingers rechten het uit</span>
 <div aria-labelledby="room-pick-title" aria-modal="false" class="config__picker" hidden="" role="dialog">
 <div class="config__card">
 <button aria-label="Sluiten" class="config__close" data-i18n-attr="aria-label:c49" data-room-close="" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -287,6 +281,16 @@
 <div aria-live="polite" class="config__scan" hidden="">
 <span aria-hidden="true" class="config__scanline"></span>
 <div class="config__scanbox"><b data-room-status=""></b><span aria-hidden="true" class="config__bar"><i data-room-bar=""></i></span></div>
+</div>
+<div class="ar" data-ar="" hidden="">
+<div class="ar__touch"></div>
+<div class="ar__top"><button aria-label="Sluiten" class="ar__btn ar__close" data-ar-close="" data-i18n-attr="aria-label:c49" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p aria-live="polite" class="ar__hint"></p></div>
+<div class="ar__bottom">
+<div class="ar__row"><div class="ar__size"><button aria-label="Kleiner" class="ar__btn" data-ar-size="-1" data-i18n-attr="aria-label:c43" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button class="ar__pct" data-ar-true="" type="button"><b data-ar-pct="">100%</b></button><button aria-label="Groter" class="ar__btn" data-ar-size="1" data-i18n-attr="aria-label:c44" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div><button class="ar__pill" data-ar-replace="" type="button"><span data-i18n="c72">Opnieuw plaatsen</span></button></div>
+<div class="ar__models"></div>
+<div class="ar__fabrics"></div>
+</div>
+<span class="ar__msgs" hidden=""><span data-ar-msg="scan" data-i18n="c70">Richt je telefoon op de vloer en beweeg hem langzaam</span><span data-ar-msg="placed" data-i18n="c71">Sleep om te verplaatsen · sleep ernaast of draai met twee vingers om te draaien</span><span data-ar-msg="none" data-i18n="c73">Live camera-AR werkt niet op dit toestel. Kies een foto van je kamer.</span><span data-ar-msg="ql" data-i18n="c74">3D-model klaarmaken voor AR</span></span>
 </div>
 <span class="config__msgs" hidden=""><span data-i18n="c57" data-room-msg="download">AI-dieptemodel laden (eenmalig)</span><span data-i18n="c58" data-room-msg="depth">De diepte van je kamer meten</span><span data-i18n="c59" data-room-msg="floor">Vloer en licht zoeken</span><span data-i18n="c61" data-room-msg="error">Dat lukte niet. Probeer een andere foto.</span></span>
 </div>
@@ -311,6 +315,7 @@
 <p class="config__credit" data-i18n="c10">Voorbeeldmeubels. 3D-modellen: Wayfair via Khronos Group (gebogen bank, CC BY 4.0) en Poly Haven (CC0). Voorbeeldkamers: Poly Haven (CC0). Dieptemeting: Depth Anything V2 (Apache 2.0), draait op je eigen apparaat.</p>
 </div>
 </div>
+<a class="config__cta" data-config-cta="" data-scroll="" href="#aanmelden"><img alt="" data-cta-img="" height="44" src="assets/img/sw-orient.webp" width="44"/><span class="config__cta-txt"><small data-i18n="c80">Zie deze stof in het echt</small><b data-cta-name="">Orient Express</b></span><span class="config__cta-go"><span data-i18n="c81">Plan je bezoek</span><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
 </section>
 <!-- 5. ART EXHIBITION -->
 <section aria-labelledby="art-title" class="art" id="art">
@@ -472,6 +477,8 @@
 <span class="eyebrow" data-i18n="f1">Aanmelden</span>
 <h3 data-i18n="f2">Laat ons weten dat je komt</h3>
 <p data-i18n="f3">Meld je aan voor je bezoek of voor een moodboardworkshop. We bevestigen je aanmelding per e-mail.</p>
+<p class="invite__choice" data-form-choice="" hidden=""><span data-i18n="c82">Jouw keuze uit de configurator</span><b></b></p>
+<input name="interest" type="hidden" value=""/>
 </div>
 <div class="invite__fields">
 <label class="field"><span data-i18n="f4">Naam</span><input autocomplete="name" name="name" required type="text"/></label>

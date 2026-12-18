@@ -56,9 +56,16 @@ Sticky "Plan your visit" in the header (desktop) and a bottom dock (mobile). Red
   - Default placement tries spots on the visible floor and picks one where the whole piece is in view, nothing in the room blocks it and it stays clear of the furniture bar.
   - Sample rooms (`assets/rooms/`, Poly Haven backplates, CC0) ship with a pre-computed depth map so they open instantly: `node configurator-src/tools/prep-room.mjs <photo.jpg> <name> <model.onnx>`.
   - Limits: one photo gives one viewpoint, so the piece cannot be orbited in the room; rooms with almost no visible floor fall back to a level camera (drag beside the piece to tilt); very glossy or very dark floors can confuse the depth estimate.
-- Live AR on phones (`configurator-src/ar.js`): on a touch phone "In jouw kamer" opens the camera instead of the photo picker.
+- Live AR on phones (`configurator-src/ar.js`): on a phone that supports it, the toggle reads "Live AR" and opens the camera instead of the photo picker. On a computer, "AR op je telefoon" shows a QR code; it opens the page on the phone with the same piece and fabric (`?ar=1&m=<model>&f=<fabric>#configurator`) and a "Tik om de camera te openen" button (browsers only open the camera after a tap).
   - Android (Chrome with Google Play Services for AR): WebXR immersive-ar with hit testing. The phone finds the floor; once it holds steady the piece is set down upright, facing you, at true size. Drag it to move it over the real floor, drag beside it or twist two fingers to turn it, - / + for size (tap the percentage for true size), "Opnieuw plaatsen" to set it down elsewhere. Walls seen by hit tests or plane detection pull the back of the piece flush when it is pushed against them. Furniture and fabric chips on screen switch live. Light estimation is used where the phone offers it.
   - iPhone (Safari has no WebXR): the current piece in the current fabric is exported to USDZ on the device (three.js USDZExporter, 6 to 10 MB, nothing uploaded) and opened in Apple AR Quick Look, which does floor detection, moving, turning and pinch scaling. To change the fabric, close Quick Look, pick another, and open it again.
   - Phones without either fall back to the photo picker with a short note.
   - Tested in a browser with a simulated AR session and USDZ export; it still needs a check on a real Android phone and iPhone.
 - Floating CTA: while the configurator is on screen a pill shows the chosen fabric with "Plan je bezoek". It scrolls to the sign-up form and fills a hidden `interest` field (for example "Terra · Fauteuil"), shown at the top of the form. On phones it takes the place of the sticky dock.
+
+## Performance
+
+- The configurator code is split (`assets/js/cfg/`, esbuild `--splitting`): a small entry, the three.js chunk, and AR, iPhone export and QR code as separate chunks fetched only when used. The page loads it when the visitor scrolls within about two screens of the configurator (or right away from an AR link).
+- Photos have phone and desktop sizes (`name-<width>.webp`) with `srcset`/`sizes` measured from the rendered layout; images below the fold are lazy and decode off the main thread; the logo is a 300 px WebP.
+- The web font no longer blocks the first paint; the hero cut-out that is the largest paint loads with high priority.
+- On phones the 3D view renders at 1.5x pixel ratio with a 1024 px shadow map.

@@ -1342,8 +1342,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .ar__fabrics .fab .fab__txt { display: none; }
 .ar__fabrics .fab[aria-checked="true"] { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
 html.is-ar body { background: transparent; }
-.config__note { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 4; width: min(90%, 360px); padding: 10px 14px; border-radius: 12px; font-size: 13px; text-align: center; color: #fff; background: rgba(29,35,64,.92); }
-.config__note[hidden] { display: none; }
+.config__toast { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 7; margin: 0; width: min(90%, 360px); padding: 10px 14px; border-radius: 12px; font-size: 13px; text-align: center; color: #fff; background: rgba(29,35,64,.92); }
+.config__toast[hidden] { display: none; }
 
 /* ---------- floating CTA of the configurator ---------- */
 .config__cta {
@@ -1376,3 +1376,35 @@ html.is-ar .config__cta { display: none; }
 .invite__choice span { color: var(--ink-soft); }
 .invite__choice b { font-weight: 600; }
 .invite__form-head .invite__choice { margin-top: 14px; }
+
+/* ---------- AR entry points ---------- */
+.config__mode .when-ar { display: none; }
+.config.has-ar .config__mode .when-ar { display: inline; }
+.config.has-ar .config__mode svg.when-ar { display: block; }
+.config.has-ar .config__mode .when-photo { display: none; }
+.config__tool--ar { display: inline-flex; align-items: center; gap: 7px; }
+.config__tool--ar[hidden] { display: none; }
+.config__tool--ar svg { width: 17px; height: 17px; }
+.config__qr {
+  position: absolute; top: 66px; right: 16px; z-index: 5; width: min(360px, calc(100% - 32px)); display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: center;
+  padding: 16px; border-radius: 18px; background: rgba(255,255,255,.97); box-shadow: 0 24px 50px -22px rgba(20,24,60,.5), inset 0 0 0 1px rgba(32,32,32,.06);
+}
+.config__qr[hidden] { display: none; }
+.config__qrcode svg { display: block; width: 132px; height: 132px; }
+.config__qr h3 { margin: 0 0 6px; font-family: var(--serif); font-weight: 400; font-size: 19px; line-height: 1.15; padding-right: 20px; }
+.config__qr p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
+.config__qr small { font-size: 11px; color: var(--muted); }
+.config__qr .config__close { top: 8px; right: 8px; }
+.config__arstart {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; display: flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 24px; border: 0; border-radius: 99px; color: #fff; font: inherit; font-size: 15px; background: var(--navy);
+  box-shadow: 0 0 0 10px rgba(40,53,131,.18), 0 20px 40px -16px rgba(20,24,60,.6); animation: arPulse 2s ease-in-out infinite;
+}
+.config__arstart[hidden] { display: none; }
+.config__arstart svg { width: 22px; height: 22px; }
+@keyframes arPulse { 50% { box-shadow: 0 0 0 18px rgba(40,53,131,.08), 0 20px 40px -16px rgba(20,24,60,.6); } }
+@media (prefers-reduced-motion: reduce) { .config__arstart { animation: none; } }
+.config.is-room .config__tool--ar, .config.is-room .config__qr { display: none; }
+
+.config.has-ar .config__mode svg:not(.when-ar) { display: none; }
+.config__arstart span { white-space: nowrap; }

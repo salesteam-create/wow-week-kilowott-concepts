@@ -12,12 +12,6 @@ import {
 } from 'three';
 import { XREstimatedLight } from 'three/examples/jsm/webxr/XREstimatedLight.js';
 
-export async function arSupport() {
-  const r = { webxr: false, quicklook: false };
-  try { r.webxr = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { /* no */ }
-  try { const a = document.createElement('a'); r.quicklook = !!(a.relList && a.relList.supports && a.relList.supports('ar')); } catch (e) { /* no */ }
-  return r;
-}
 
 /* ctx: { renderer, scene, stage, key, U, getModel, studioEnv, onEnter, onExit, frame, ui } */
 export function createAR(ctx) {

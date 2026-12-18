@@ -3,7 +3,7 @@
   "private": true,
   "description": "Source of the 3D fabric configurator on the WOW Week page. Build: npm install && npm run build",
   "scripts": {
-    "build": "esbuild configurator.js --bundle --minify --format=esm --target=es2019 --legal-comments=none --outfile=../wow-week/assets/js/configurator.min.js"
+    "build": "rm -rf ../wow-week/assets/js/cfg ../wow-week/assets/js/configurator.min.js && esbuild configurator.js --bundle --minify --splitting --format=esm --target=es2020 --legal-comments=none --outdir=../wow-week/assets/js/cfg --entry-names=[name] --chunk-names=[name]-[hash]"
   },
   "dependencies": {
     "three": "0.187.0"
@@ -14,6 +14,7 @@
     "@gltf-transform/functions": "^4.5.1",
     "esbuild": "^0.25.0",
     "onnxruntime-web": "^1.31.1",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6"
   }
 }

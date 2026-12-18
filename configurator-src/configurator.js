@@ -12,7 +12,6 @@ import {
 } from 'three';
 import { analyseRoom, fallbackRoom, fovFromFocal35, roomDepth, roomBasis, lightFromPhoto } from './room-math.js';
 import { photoFromFile, photoFromUrl, depthFromPng, prepareDepth, depthFromPhoto, thumbPixels, envCanvas } from './room.js';
-import { createAR, arSupport } from './ar.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
@@ -91,12 +90,17 @@ function init(root) {
     new MutationObserver(refresh).observe(root, { subtree: true, attributes: true, attributeFilter: ['aria-checked'] });
     refresh();
     let seen = false;
+    const viewEl = root.querySelector('.config__view'), narrow = matchMedia('(max-width: 700px)');
     const show = () => {
-      const on = seen && !root.classList.contains('is-picking');
+      // phones: keep the furniture bar at the bottom of the 3D view clear
+      let blocked = false;
+      if (narrow.matches && viewEl) { const r = viewEl.getBoundingClientRect(); blocked = r.top < innerHeight && r.bottom > innerHeight - 100; }
+      const on = seen && !blocked && !root.classList.contains('is-picking');
       cta.classList.toggle('is-on', on); document.documentElement.classList.toggle('cta-on', on);
     };
     new IntersectionObserver((es) => { seen = es[0].isIntersecting; show(); }, { threshold: 0.25 }).observe(root.querySelector('.config__body') || root);
     new MutationObserver(show).observe(root, { attributes: true, attributeFilter: ['class'] });
+    let raf = 0; window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; show(); }); }, { passive: true });
     cta.addEventListener('click', () => {
       if (!form) return;
       const c = choice(), box = form.querySelector('[data-form-choice]'), inp = form.querySelector('[name="interest"]');
@@ -126,11 +130,19 @@ function init(root) {
     });
   });
 
-  let api = null, pending = root.dataset.default || 'orient';
+  // a link from the QR code on a computer: ?ar=1&m=armchair&f=terra#configurator
+  const q = new URLSearchParams(location.search);
+  const deep = q.get('ar') === '1';
+  let api = null, pending = (q.get('f') && buttons.some((b) => b.dataset.fabric === q.get('f'))) ? q.get('f') : (root.dataset.default || 'orient');
   markActive(pending);
 
   const modelBtns = Array.from(root.querySelectorAll('[data-model]'));
-  let pendingModel = (modelBtns.find((b) => b.getAttribute('aria-checked') === 'true') || modelBtns[0] || { dataset: { model: 'curved' } }).dataset.model;
+  let pendingModel = (modelBtns.find((b) => b.dataset.model === q.get('m')) || modelBtns.find((b) => b.getAttribute('aria-checked') === 'true') || modelBtns[0] || { dataset: { model: 'curved' } }).dataset.model;
+  if (deep) {
+    root.classList.add('is-deep');
+    const go = () => { const L = window.WOW_LENIS; const v = root.querySelector('.config__view'); if (L) L.scrollTo(v, { offset: -70, immediate: true }); else v.scrollIntoView(); };
+    if (document.readyState === 'complete') setTimeout(go, 300); else window.addEventListener('load', () => setTimeout(go, 300));
+  }
   function markModel(id) {
     modelBtns.forEach((b) => { const on = b.dataset.model === id; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   }
@@ -168,7 +180,9 @@ function init(root) {
 
 async function buildScene({ root, view, canvas, reduce, firstModel }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // phones: 1.5x is visually the same on a small screen and roughly halves the pixels to shade
+  const small = matchMedia('(max-width: 700px)').matches || (matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.5 : 2));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -186,7 +200,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   renderer.shadowMap.type = PCFShadowMap;
   const key = new DirectionalLight(0xfff4e8, 2.3); key.position.set(-2.2, 3.4, 2.8); scene.add(key);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; key.shadow.radius = 4;
   const rim = new DirectionalLight(0xe8f0ff, 0.9); rim.position.set(2.5, 2.2, -3.0); scene.add(rim);
 
@@ -949,11 +963,11 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     roomRig();
   }
 
-  /* phones: "In jouw kamer" opens the camera (live AR) instead of the photo picker */
+  /* phones: "Live AR" opens the camera; computers get a QR code that opens the same piece on a phone */
   const phone = matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches;
-  let arCan = { webxr: false, quicklook: false }, arApi = null;
+  let arCan = { webxr: false, quicklook: false }, arApi = null, arLoading = null;
   const arRoot = document.querySelector('[data-ar]');
-  const note = root.querySelector('.config__note') || Object.assign(document.createElement('p'), { className: 'config__note', hidden: true });
+  const note = Object.assign(document.createElement('p'), { className: 'config__toast', hidden: true });
   if (!note.parentNode) view.appendChild(note);
   let noteT = 0;
   function showNote(k, ms) {
@@ -961,53 +975,90 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
     note.textContent = el ? el.textContent : ''; note.hidden = false;
     clearTimeout(noteT); if (ms) noteT = setTimeout(() => { note.hidden = true; }, ms);
   }
+  const arMsg = (k) => { const el = arRoot && arRoot.querySelector('[data-ar-msg="' + k + '"]'); return el ? el.textContent : ''; };
+  function sync() {
+    if (!arRoot) return;
+    arRoot.querySelectorAll('[data-model], [data-fabric]').forEach((c) => {
+      const sel = c.dataset.model ? '.config__models [data-model="' + c.dataset.model + '"]' : '.config__fabrics [data-fabric="' + c.dataset.fabric + '"]';
+      const o = root.querySelector(sel); if (o) c.setAttribute('aria-checked', o.getAttribute('aria-checked'));
+    });
+  }
+  // the AR code is only fetched on phones that can use it
+  function loadAR() {
+    if (arLoading) return arLoading;
+    arLoading = import('./ar.js').then(({ createAR }) => {
+      arApi = createAR({
+        renderer, scene, stage, key, U, mats, getModel: () => model,
+        frame: (now) => fabricFrame(now),
+        ui: { root: arRoot, hint: arRoot.querySelector('.ar__hint'), size: arRoot.querySelector('[data-ar-pct]'), msg: arMsg },
+        onEnter: () => {
+          if (room.on) leaveRoom();
+          closePicker(); rim.intensity = 0.35;
+          // furniture and fabric chips, copies of the ones on the page
+          const mdl = arRoot.querySelector('.ar__models'), fab = arRoot.querySelector('.ar__fabrics');
+          mdl.innerHTML = ''; fab.innerHTML = '';
+          const copy = (src, into) => src.forEach((b) => {
+            const c = b.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); into.appendChild(c);
+            c.addEventListener('click', () => { b.click(); setTimeout(sync, 0); });
+          });
+          copy(root.querySelectorAll('.config__models [data-model]'), mdl);
+          copy(root.querySelectorAll('.config__fabrics [data-fabric]'), fab);
+          sync();
+        },
+        onExit: () => { rim.intensity = studio.rimI; markMode(false); resize(); snapCamera(); loop(); }
+      });
+      return arApi;
+    });
+    return arLoading;
+  }
   if (arRoot) {
     document.body.appendChild(arRoot);                     // the overlay covers the whole screen in AR
-    arSupport().then((r) => { arCan = r; root.classList.toggle('has-ar', phone && (r.webxr || r.quicklook)); });
-    const arMsg = (k) => { const el = arRoot.querySelector('[data-ar-msg="' + k + '"]'); return el ? el.textContent : ''; };
-    arApi = createAR({
-      renderer, scene, stage, key, U, mats, getModel: () => model,
-      frame: (now) => fabricFrame(now),
-      ui: { root: arRoot, hint: arRoot.querySelector('.ar__hint'), size: arRoot.querySelector('[data-ar-pct]'), msg: arMsg },
-      onEnter: () => {
-        if (room.on) leaveRoom();
-        closePicker(); rim.intensity = 0.35;
-        // furniture and fabric chips, copies of the ones on the page
-        const mdl = arRoot.querySelector('.ar__models'), fab = arRoot.querySelector('.ar__fabrics');
-        mdl.innerHTML = ''; fab.innerHTML = '';
-        const copy = (src, into) => src.forEach((b) => {
-          const c = b.cloneNode(true); c.removeAttribute('id'); into.appendChild(c);
-          c.addEventListener('click', () => { b.click(); setTimeout(sync, 0); });
-        });
-        copy(root.querySelectorAll('.config__models [data-model]'), mdl);
-        copy(root.querySelectorAll('.config__fabrics [data-fabric]'), fab);
-        sync();
-      },
-      onExit: () => { rim.intensity = studio.rimI; markMode(false); resize(); snapCamera(); loop(); }
+    if (phone) arSupport().then((r) => {
+      arCan = r;
+      const can = r.webxr || r.quicklook;
+      root.classList.toggle('has-ar', can);
+      if (can) loadAR();
+      if (can && deepAR) root.querySelector('[data-ar-go]').hidden = false;
     });
-    function sync() {
-      arRoot.querySelectorAll('[data-model], [data-fabric]').forEach((c) => {
-        const sel = c.dataset.model ? '.config__models [data-model="' + c.dataset.model + '"]' : '.config__fabrics [data-fabric="' + c.dataset.fabric + '"]';
-        const o = root.querySelector(sel); if (o) c.setAttribute('aria-checked', o.getAttribute('aria-checked'));
-      });
-    }
   }
-  function openLive() {
+  async function openLive() {
+    if (!arCan.webxr && !arCan.quicklook) return false;
+    const api = arApi || await loadAR();
     if (arCan.webxr) {
       markMode(true);
-      arApi.start().catch((e) => { console.warn('AR', e); markMode(false); showNote('none', 5000); openPicker(); });
+      api.start().catch((e) => { console.warn('AR', e); markMode(false); showNote('none', 5000); openPicker(); });
       return true;
     }
-    if (arCan.quicklook && model && cur) {
+    if (model && cur) {
       showNote('ql');
-      arApi.quickLook(cur).catch((e) => console.warn('Quick Look', e)).finally(() => { note.hidden = true; });
+      api.quickLook(cur).catch((e) => console.warn('Quick Look', e)).finally(() => { note.hidden = true; });
       return true;
     }
     return false;
   }
+  const deepAR = new URLSearchParams(location.search).get('ar') === '1';
+  root.querySelectorAll('[data-ar-go]').forEach((b) => b.addEventListener('click', () => { b.hidden = true; openLive(); }));
+
+  // computers: QR code for the phone, with the chosen piece and fabric
+  const qrCard = root.querySelector('.config__qr');
+  if (qrCard && !phone) {
+    root.querySelectorAll('[data-ar-qr]').forEach((b) => { b.hidden = false; b.addEventListener('click', async () => {
+      if (!qrCard.hidden) { qrCard.hidden = true; b.setAttribute('aria-expanded', 'false'); return; }
+      const u = new URL(location.href); u.hash = 'configurator';
+      u.search = ''; u.searchParams.set('ar', '1'); if (model) u.searchParams.set('m', model.id); if (cur) u.searchParams.set('f', cur.id);
+      if (document.documentElement.lang === 'en') u.searchParams.set('lang', 'en');
+      const QR = (await import('qrcode')).default;
+      qrCard.querySelector('[data-qr]').innerHTML = await QR.toString(u.toString(), { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1d2340', light: '#ffffff' } });
+      qrCard.hidden = false; b.setAttribute('aria-expanded', 'true');
+    }); });
+    root.querySelectorAll('[data-qr-close]').forEach((b) => b.addEventListener('click', () => { qrCard.hidden = true; root.querySelectorAll('[data-ar-qr]').forEach((x) => x.setAttribute('aria-expanded', 'false')); }));
+  }
 
   ui.modes.forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.mode === 'room' && phone && arApi) { if (openLive()) return; showNote('none', 5000); }
+    if (b.dataset.mode === 'room' && phone) {
+      if (arCan.webxr || arCan.quicklook) { openLive(); return; }
+      showNote('none', 5000);
+    }
     if (b.dataset.mode === 'room') { if (room.data) enterRoom(); else openPicker(); }
     else { closePicker(); if (room.on) leaveRoom(); }
   }));
@@ -1037,7 +1088,7 @@ async function buildScene({ root, view, canvas, reduce, firstModel }) {
   // debug / QA hooks
   room.debug = { behindRoom, floorShadowMat, wallShadowMat, key, rig, roomMeshes, getModel: () => model, scene,
     screenOf: () => { const b = new Box3().setFromObject(model.obj), c = b.getCenter(new Vector3()); c.y = b.min.y + (b.max.y - b.min.y) * 0.4; c.project(camera); const r = canvas.getBoundingClientRect(); return { x: r.left + (c.x + 1) / 2 * r.width, y: r.top + (1 - c.y) / 2 * r.height }; } };
-  window.WOW_CONFIG = { select, setModel, room, loadRoom, enterRoom, leaveRoom, ar: () => ({ api: arApi, can: arCan, stage, phone }), quickLook: () => arApi.quickLook(cur), setView: (theta, phi, r) => { if (theta != null) goal.theta = sph.theta = theta; if (phi != null) goal.phi = sph.phi = phi; if (r != null) goal.r = sph.radius = r; }, zoomTo: (x, y, z) => zoomTo(new Vector3(x, y, z)), mats, renderer };
+  window.WOW_CONFIG = { select, setModel, room, loadRoom, enterRoom, leaveRoom, ar: () => ({ api: arApi, can: arCan, stage, phone }), quickLook: async () => (arApi || await loadAR()).quickLook(cur), setView: (theta, phi, r) => { if (theta != null) goal.theta = sph.theta = theta; if (phi != null) goal.phi = sph.phi = phi; if (r != null) goal.r = sph.radius = r; }, zoomTo: (x, y, z) => zoomTo(new Vector3(x, y, z)), mats, renderer };
   return { select, setModel };
 }
 
@@ -1097,4 +1148,14 @@ function buildContactShadow(renderer, scene, sofa, box) {
   scene.background = prevBg; scene.environment = prevEnv;
   renderer.setClearColor(clearColor, clear);
   return group;
+}
+
+/* can this phone place furniture in the room live? Android: WebXR AR; iPhone/iPad: AR Quick Look */
+async function arSupport() {
+  const r = { webxr: false, quicklook: false };
+  try { r.webxr = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) { /* no */ }
+  try { const a = document.createElement('a'); r.quicklook = !!(a.relList && a.relList.supports && a.relList.supports('ar')); } catch (e) { /* no */ }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && !r.webxr) r.quicklook = true;                // every iOS browser runs on Safari's engine and hands .usdz to Quick Look
+  return r;
 }

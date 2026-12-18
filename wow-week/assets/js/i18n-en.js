@@ -308,5 +308,11 @@ window.WOW_EN = {
  "c80": "See this fabric for real",
  "c81": "Plan your visit",
  "c82": "Your pick from the configurator",
+ "c83": "Live AR",
+ "c84": "AR on your phone",
+ "c85": "Put it live in your room",
+ "c86": "Scan the code with your phone. The piece opens in the chosen fabric and the camera puts it on your floor.",
+ "c87": "Tap to open the camera",
+ "c88": "Android (Chrome) and iPhone (Safari)",
  "f41": "assets/wow-week-en.ics"
 };

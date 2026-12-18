@@ -230,6 +230,45 @@
 <p class="deck__foot" data-i18n="t93">Nieuwe stofcollecties en persoonlijk gordijnadvies, elke dag van de WOW Week. Collecties van onder meer Designers Guild, Nobilis, Romo en Casal.</p>
 </div>
 </section>
+<!-- 3D fabric configurator: the chosen fabric upholstered on a sofa -->
+<section aria-labelledby="config-title" class="config" data-base="assets/" data-config="" data-default="orient" id="configurator">
+<div class="config__head">
+<span class="eyebrow" data-i18n="c1">Probeer het zelf</span>
+<h2 class="config__title" data-i18n="c2" id="config-title">Jouw stof, <em>op de bank</em></h2>
+<p class="config__lead" data-i18n="c3">Kies een stof en zie hem meteen op de bank. Sleep om de bank rond te draaien en klik op de stof om hem van dichtbij te bekijken.</p>
+</div>
+<div class="config__body">
+<div class="config__view">
+<canvas aria-label="3D-weergave van een bank in de gekozen stof" class="config__canvas" data-i18n-attr="aria-label:c12" role="img"></canvas>
+<div aria-hidden="true" class="config__loading"><span class="config__spinner"></span><span data-i18n="c8">Stof laden…</span></div>
+<p class="config__fallback" data-i18n="c13">Je browser kan de 3D-weergave niet tonen. Bekijk de stoffen hierboven of kom ze voelen in de showroom.</p>
+<span aria-hidden="true" class="config__hint" data-i18n="c5">Sleep om te draaien · klik om in te zoomen</span>
+<div class="config__tools">
+<button class="config__tool" data-config-zoom="" type="button"><span class="when-out" data-i18n="c6">Bekijk van dichtbij</span><span class="when-in" data-i18n="c7">Hele bank</span></button>
+</div>
+</div>
+<div class="config__panel">
+<div aria-live="polite" class="config__current">
+<span class="eyebrow" data-i18n="c4">Gekozen stof</span>
+<b data-current-name="">Orient Express</b>
+<span data-current-sub="">Casal</span>
+</div>
+<ul aria-label="Stofkeuze" class="config__fabrics" data-i18n-attr="aria-label:c11" role="radiogroup">
+<li><button aria-checked="false" class="fab" data-fabric="cycas" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-cycas.webp" width="96"/><span class="fab__txt"><b>Cycas</b><small data-i18n="c20">Nobilis</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="flora" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-flora.webp" width="96"/><span class="fab__txt"><b>Flora</b><small data-i18n="c21">Bloemenvelours</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="spice" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-spice.webp" width="96"/><span class="fab__txt"><b>Iliv Spice</b><small data-i18n="c22">Kelimprint</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="orient" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-orient.webp" width="96"/><span class="fab__txt"><b>Orient Express</b><small data-i18n="c23">Casal</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="raku" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-raku.webp" width="96"/><span class="fab__txt"><b>Raku Patchwork</b><small data-i18n="c24">Designers Guild</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="mira" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-mira.webp" width="96"/><span class="fab__txt"><b>Mira</b><small data-i18n="c25">Nobilis</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="maroc" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-maroc.webp" width="96"/><span class="fab__txt"><b>Maroc Amber</b><small data-i18n="c26">Marokkaans design</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="terra" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-terra.webp" width="96"/><span class="fab__txt"><b>Terra</b><small data-i18n="c27">Gerecyclede corduroy</small></span></button></li>
+<li><button aria-checked="false" class="fab" data-fabric="carres" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-carres.webp" width="96"/><span class="fab__txt"><b>Carrés Ombrés</b><small data-i18n="c28">Designers Guild</small></span></button></li>
+</ul>
+<p class="config__note" data-i18n="c9">Een digitale weergave: voel de echte stof in de showroom tijdens de WOW Week.</p>
+<p class="config__credit" data-i18n="c10">Voorbeeldbank. 3D-model: Wayfair via Khronos Group, CC BY 4.0.</p>
+</div>
+</div>
+</section>
 <!-- 5. ART EXHIBITION -->
 <section aria-labelledby="art-title" class="art" id="art">
 <!-- Walk-through gallery: scrolling moves the visitor forward through the exhibition -->
@@ -453,5 +492,6 @@
 <script src="assets/js/i18n-en.js"></script>
   <script src="assets/js/i18n.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/configurator.min.js" type="module"></script>
 </body>
 </html>

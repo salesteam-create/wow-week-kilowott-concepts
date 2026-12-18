@@ -1071,3 +1071,84 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .footer__trail img { backface-visibility: hidden; }
 .footer__trail img.is-cut { width: clamp(132px, 12.5vw, 240px); filter: none; }
+
+/* ---------- 3D fabric configurator ---------- */
+.config { position: relative; background: var(--ivory); border-top: 1px solid var(--line); padding: clamp(72px, 9vw, 140px) var(--gutter) clamp(64px, 7vw, 120px); }
+.config__head { text-align: center; max-width: 760px; margin: 0 auto clamp(32px, 4vw, 56px); }
+.config__head .eyebrow { color: var(--muted); }
+.config__title { margin: 18px 0 0; font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 4.375vw, 84px); line-height: .95; letter-spacing: -0.02em; }
+.config__title em { font-style: normal; color: var(--kelim); }
+.config__lead { margin: 22px auto 0; max-width: 34em; font-size: clamp(15px, 0.938vw, 17px); color: var(--ink-soft); line-height: 1.55; }
+.config__body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 380px); gap: clamp(20px, 2.5vw, 40px); max-width: var(--max); margin: 0 auto; align-items: stretch; }
+.config__view {
+  position: relative; height: min(76vh, 760px); min-height: 440px; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 38%, #ffffff 0%, #f4f3f1 55%, #e9e7e3 100%);
+  box-shadow: inset 0 0 0 1px rgba(32,32,32,.06);
+  cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.config__view.is-grabbing { cursor: grabbing; }
+.config__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .9s var(--ease); }
+.config.is-ready .config__canvas { opacity: 1; }
+.config__loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; font-size: 13px; color: var(--muted); transition: opacity .5s; pointer-events: none; }
+.config.is-ready .config__loading { opacity: 0; }
+.config__spinner { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(32,32,32,.12); border-top-color: var(--ochre); animation: cfgspin .9s linear infinite; }
+@keyframes cfgspin { to { transform: rotate(360deg); } }
+.config__fallback { display: none; position: absolute; inset: 0; margin: 0; padding: 32px; place-content: center; text-align: center; color: var(--ink-soft); font-size: 15px; }
+.config.is-static .config__fallback { display: grid; }
+.config.is-static .config__loading, .config.is-static .config__hint, .config.is-static .config__tools { display: none; }
+.config__hint {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 16px; border-radius: 99px;
+  background: rgba(255,255,255,.86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  font-size: 12px; color: var(--ink-soft); white-space: nowrap; pointer-events: none;
+  box-shadow: 0 6px 20px -10px rgba(32,32,32,.35); transition: opacity .6s, transform .6s var(--ease);
+}
+.config:not(.is-ready) .config__hint { opacity: 0; }
+.config__hint.is-off { opacity: 0; transform: translate(-50%, 8px); }
+.config__tools { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; }
+.config__tool {
+  height: 38px; padding: 0 16px; border: 0; border-radius: 99px; cursor: pointer; font: inherit; font-size: 12px;
+  background: rgba(255,255,255,.9); color: var(--ink); box-shadow: 0 6px 20px -10px rgba(32,32,32,.35), inset 0 0 0 1px rgba(32,32,32,.08);
+  transition: background .3s, color .3s;
+}
+.config__tool:hover, .config__tool:focus-visible { background: var(--navy); color: #fff; }
+.config__tool .when-in, .config.is-zoomed .config__tool .when-out { display: none; }
+.config.is-zoomed .config__tool .when-in { display: inline; }
+
+.config__panel { display: flex; flex-direction: column; gap: 22px; }
+.config__current { padding: 22px 22px 20px; background: #fff; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+.config__current .eyebrow { display: block; color: var(--muted); font-size: 12px; }
+.config__current b { display: block; margin: 8px 0 2px; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2vw, 34px); line-height: 1.05; letter-spacing: -0.01em; }
+.config__current span:last-child { font-size: 13px; color: var(--muted); }
+.config__fabrics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fab {
+  width: 100%; padding: 0; border: 0; background: #fff; border-radius: 12px; overflow: hidden; cursor: pointer; font: inherit; text-align: left;
+  box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .3s, transform .4s var(--ease);
+}
+.fab img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; transition: transform .6s var(--ease); }
+.fab__txt { display: block; padding: 7px 9px 8px; line-height: 1.25; }
+.fab__txt b { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fab__txt small { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fab:hover img { transform: scale(1.06); }
+.fab:hover { transform: translateY(-2px); }
+.fab[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--ochre), 0 10px 24px -14px rgba(32,32,32,.45); }
+.fab:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.config__note { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.5; }
+.config__credit { margin: auto 0 0; font-size: 10.5px; color: var(--muted); opacity: .8; }
+
+@media (max-width: 1024px) {
+  .config__body { grid-template-columns: minmax(0, 1fr); }
+  .config__view { height: min(64vh, 560px); min-height: 360px; }
+  .config__fabrics { grid-template-columns: repeat(9, 92px); overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 8px; margin: 0 calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); scrollbar-width: none; }
+  .config__fabrics::-webkit-scrollbar { display: none; }
+  .config__fabrics li { scroll-snap-align: start; }
+  .config__panel { gap: 16px; }
+  .config__current { padding: 16px 18px; }
+}
+@media (max-width: 600px) {
+  .config__view { height: 48svh; min-height: 300px; border-radius: 14px; }
+  .config__hint { bottom: 14px; font-size: 11px; }
+  .config__tools { top: 12px; right: 12px; }
+}
+.rm .config__canvas { transition: none; }
+.no-js .config__fallback { display: grid; }
+.no-js .config__loading, .no-js .config__hint, .no-js .config__tools { display: none; }

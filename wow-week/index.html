@@ -235,10 +235,11 @@
 <div class="config__head">
 <span class="eyebrow" data-i18n="c1">Probeer het zelf</span>
 <h2 class="config__title" data-i18n="c2" id="config-title">Jouw stof, <em>op de bank</em></h2>
-<p class="config__lead" data-i18n="c3">Kies een meubel en een stof en zie het resultaat meteen. Sleep om het meubel rond te draaien en klik op de stof om hem van dichtbij te bekijken.</p>
+<p class="config__lead" data-i18n="c3">Kies een meubel en een stof en zie het resultaat meteen. Sleep om het meubel rond te draaien, klik op de stof om hem van dichtbij te bekijken, of zet het in een foto van je eigen kamer.</p>
 </div>
 <div class="config__body">
 <div class="config__view">
+<img alt="" aria-hidden="true" class="config__room" decoding="async" hidden=""/>
 <canvas aria-label="3D-weergave van het meubel in de gekozen stof" class="config__canvas" data-i18n-attr="aria-label:c12" role="img"></canvas>
 <div aria-hidden="true" class="config__loading"><span class="config__spinner"></span><span data-i18n="c8">Stof laden…</span></div>
 <p class="config__fallback" data-i18n="c13">Je browser kan de 3D-weergave niet tonen. Bekijk de stoffen hierboven of kom ze voelen in de showroom.</p>
@@ -252,6 +253,42 @@
 <div class="config__tools">
 <button class="config__tool" data-config-zoom="" type="button"><span class="when-out" data-i18n="c6">Bekijk van dichtbij</span><span class="when-in" data-i18n="c7">Hele bank</span></button>
 </div>
+<div aria-label="Weergave" class="config__mode" data-i18n-attr="aria-label:c40" role="group">
+<button aria-pressed="true" data-mode="studio" type="button"><span data-i18n="c41">Studio</span></button>
+<button aria-pressed="false" data-mode="room" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span data-i18n="c42">In jouw kamer</span></button>
+</div>
+<div class="config__roomtools" hidden="">
+<button aria-label="Draai linksom" class="config__tool config__tool--icon" data-i18n-attr="aria-label:c43" data-room-rotate="-1" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+<button aria-label="Draai rechtsom" class="config__tool config__tool--icon" data-i18n-attr="aria-label:c44" data-room-rotate="1" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg></button>
+<button aria-expanded="false" class="config__tool" data-room-adjust="" type="button"><span data-i18n="c45">Afstellen</span></button>
+<button class="config__tool" data-room-new="" type="button"><span data-i18n="c46">Andere foto</span></button>
+<div class="config__adjust" hidden="">
+<label><span data-i18n="c47">Grootte</span><input data-room-scale="" max="1" min="-1" step="0.01" type="range" value="0"/></label>
+<label><span data-i18n="c48">Kanteling vloer</span><input data-room-tilt="" max="1" min="-1" step="0.01" type="range" value="0"/></label>
+</div>
+</div>
+<span aria-hidden="true" class="config__roomhint" data-i18n="c60">Sleep het meubel of tik op de vloer om het te verplaatsen · draai met twee vingers</span>
+<div aria-labelledby="room-pick-title" aria-modal="false" class="config__picker" hidden="" role="dialog">
+<div class="config__card">
+<button aria-label="Sluiten" class="config__close" data-i18n-attr="aria-label:c49" data-room-close="" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<span class="eyebrow" data-i18n="c50">In jouw kamer</span>
+<h3 data-i18n="c51" id="room-pick-title">Zie het meubel bij jou thuis</h3>
+<p data-i18n="c52">Maak een foto van je kamer, met wat vloer in beeld. We meten de ruimte en zetten het meubel erin, op ware grootte. Je foto blijft op je apparaat.</p>
+<label class="config__upload" tabindex="0"><input accept="image/*" data-room-file="" type="file"/><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span data-i18n="c53">Foto maken of kiezen</span></label>
+<div class="config__samples">
+<span data-i18n="c54">Of probeer een voorbeeldkamer</span>
+<div>
+<button data-room-sample="room-1" type="button"><img alt="" height="80" loading="lazy" src="assets/rooms/room-1-thumb.webp" width="120"/><span data-i18n="c55">Lichte salon</span></button>
+<button data-room-sample="room-2" type="button"><img alt="" height="80" loading="lazy" src="assets/rooms/room-2-thumb.webp" width="120"/><span data-i18n="c56">Atelier</span></button>
+</div>
+</div>
+</div>
+</div>
+<div aria-live="polite" class="config__scan" hidden="">
+<span aria-hidden="true" class="config__scanline"></span>
+<div class="config__scanbox"><b data-room-status=""></b><span aria-hidden="true" class="config__bar"><i data-room-bar=""></i></span></div>
+</div>
+<span class="config__msgs" hidden=""><span data-i18n="c57" data-room-msg="download">AI-dieptemodel laden (eenmalig)</span><span data-i18n="c58" data-room-msg="depth">De diepte van je kamer meten</span><span data-i18n="c59" data-room-msg="floor">Vloer en licht zoeken</span><span data-i18n="c61" data-room-msg="error">Dat lukte niet. Probeer een andere foto.</span></span>
 </div>
 <div class="config__panel">
 <div aria-live="polite" class="config__current">
@@ -271,7 +308,7 @@
 <li><button aria-checked="false" class="fab" data-fabric="carres" role="radio" type="button"><img alt="" height="128" loading="lazy" src="assets/img/sw-carres.webp" width="96"/><span class="fab__txt"><b>Carrés Ombrés</b><small data-i18n="c28">Designers Guild</small></span></button></li>
 </ul>
 <p class="config__note" data-i18n="c9">Een digitale weergave: voel de echte stof in de showroom tijdens de WOW Week.</p>
-<p class="config__credit" data-i18n="c10">Voorbeeldmeubels. 3D-modellen: Wayfair via Khronos Group (gebogen bank, CC BY 4.0) en Poly Haven (CC0).</p>
+<p class="config__credit" data-i18n="c10">Voorbeeldmeubels. 3D-modellen: Wayfair via Khronos Group (gebogen bank, CC BY 4.0) en Poly Haven (CC0). Voorbeeldkamers: Poly Haven (CC0). Dieptemeting: Depth Anything V2 (Apache 2.0), draait op je eigen apparaat.</p>
 </div>
 </div>
 </section>

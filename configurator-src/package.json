@@ -5,6 +5,14 @@
   "scripts": {
     "build": "esbuild configurator.js --bundle --minify --format=esm --target=es2019 --legal-comments=none --outfile=../wow-week/assets/js/configurator.min.js"
   },
-  "dependencies": { "three": "0.187.0" },
-  "devDependencies": { "esbuild": "^0.25.0" }
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.25.0",
+    "sharp": "^0.35.6"
+  }
 }

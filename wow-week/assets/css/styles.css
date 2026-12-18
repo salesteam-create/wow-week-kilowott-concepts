@@ -1152,3 +1152,36 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .rm .config__canvas { transition: none; }
 .no-js .config__fallback { display: grid; }
 .no-js .config__loading, .no-js .config__hint, .no-js .config__tools { display: none; }
+
+/* configurator: furniture picker in the bottom of the frame */
+.config__models {
+  position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2;
+  display: flex; gap: 4px; padding: 5px; border-radius: 16px;
+  background: rgba(255,255,255,.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px -14px rgba(32,32,32,.4), inset 0 0 0 1px rgba(32,32,32,.07);
+}
+.mdl {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 84px; padding: 8px 10px 7px;
+  border: 0; border-radius: 12px; background: transparent; color: var(--ink-soft); cursor: pointer; font: inherit; font-size: 11px; line-height: 1.1;
+  transition: background .3s, color .3s;
+}
+.mdl svg { width: 30px; height: 30px; }
+.mdl:hover { background: rgba(32,32,32,.05); color: var(--ink); }
+.mdl[aria-checked="true"] { background: var(--navy); color: #fff; }
+.mdl:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+.config__hint { left: 18px; top: 18px; bottom: auto; transform: none; }
+.config__hint.is-off { transform: translateY(-8px); }
+.config__canvas { transition: opacity .26s ease; }
+.config:not(.is-ready) .config__canvas, .config__view.is-swapping .config__canvas { opacity: 0; }
+.config.is-loading-model .config__view::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  border: 2px solid rgba(32,32,32,.12); border-top-color: var(--ochre); animation: cfgspin .9s linear infinite;
+}
+.config:not(.is-ready) .config__models { opacity: .5; pointer-events: none; }
+@media (max-width: 600px) {
+  .config__models { bottom: 10px; gap: 2px; padding: 4px; border-radius: 14px; }
+  .mdl { min-width: 0; width: 72px; padding: 6px 4px 5px; font-size: 10px; }
+  .mdl svg { width: 24px; height: 24px; }
+  .config__hint { left: 12px; top: 12px; max-width: calc(100% - 150px); white-space: normal; }
+  .config__view { height: 54svh; }
+}

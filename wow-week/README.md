@@ -15,7 +15,7 @@ Font: Google Sans Flex (Google Fonts, variable: weight, width, optical size and 
 6. Programme (03): nine experiences in a pinned horizontal gallery (vertical stack on mobile)
 7. Casablanca Kelim spotlight: image window grows to full bleed
 8. Fabric deck: nine named DSCO swatches appear as a stack, fan out into a 3D row (a hand of cards on phones), then gather again
-8b. Fabric configurator: "Jouw stof, op de bank". The nine deck fabrics upholstered on a 3D sofa in real time. Pick a fabric (or click a card in the deck above) and it sweeps across the sofa; drag to turn the sofa, click the fabric (or "Bekijk van dichtbij") to zoom in on the texture
+8b. Fabric configurator: "Jouw stof, op de bank". The nine deck fabrics upholstered on four 3D pieces in real time (curved sofa, two-seater, armchair, chair; pick one in the bar at the bottom of the view). Pick a fabric (or click a card in the deck above) and it sweeps across the piece; drag to turn it, click the fabric (or "Bekijk van dichtbij") to zoom in on the texture
 9. Art exhibition (04): a pinned walk-through gallery; scrolling moves you forward through the exhibition title and past six paintings set at depth (caption and counter follow the painting in view), ending by walking into the last painting; then Walter's quote and the paintings switching on the wall above a Casablanca sofa
 10. Visit (05): "Visit the WOW Week" in giant type with DSCO furniture cutouts floating around it; eight date numerals fill in one by one; a day timeline (10:00 doors open, all day advice and delicacies, 4:00 PM happy hour, 5:00 PM close) draws as you scroll; the invitation card with details, directions, contact and map rises in 3D; share pills
 11. Footer: a trail of DSCO fabrics, paintings and furniture follows the pointer (plays by itself on phones), the theme line, a giant WOW sign-off rising from the bottom, Plan your visit and back to top
@@ -41,7 +41,11 @@ Sticky "Plan your visit" in the header (desktop) and a bottom dock (mobile). Red
 
 ## Fabric configurator (prototype)
 - Source: `../configurator-src/configurator.js`, bundled with Three.js 0.187 into `assets/js/configurator.min.js` (`cd configurator-src && npm install && npm run build`). It loads only when the section comes near the viewport and renders only while it is on screen.
-- Sofa: a stand-in, the GlamVelvetSofa glTF sample (Wayfair via the Khronos Group, CC BY 4.0; credit shown under the fabric list). Trimmed to `assets/models/sofa.glb` with `configurator-src/tools/optimise-model.mjs`. Replace it with a 3D model of the client's own sofa for production: the fabric panels need a UV layout at one uniform scale, and `UV_PER_M` in the source must match it.
+- Furniture: four stand-in models, switched from the bar at the bottom of the view.
+  - Curved sofa: GlamVelvetSofa (Wayfair via the Khronos Group, CC BY 4.0; credit shown under the fabric list).
+  - Two-seater (`sofa_02`), armchair (`modern_arm_chair_01`) and chair (`dining_chair_02`): Poly Haven, CC0.
+  - Each is prepared with `configurator-src/tools/prep-model.mjs <in.gltf> <out.glb> <glam|sofa02|armchair|dining>`. The rule picks which triangles are upholstery; the tool then builds a second UV set (TEXCOORD_1) laid out in metres per UV island, turned so patterns stand upright on backs and run front to back on seats, keeps the model's own normal map for seams and buttons, and compresses textures to WebP. On the two-seater, wood and leather share triangles, so the tool also writes a per-pixel wood mask into the fabric material's base colour alpha.
+  - For production, replace them with 3D models of the client's own furniture, with the upholstery as separate materials.
 - Fabrics: `assets/fabrics/<id>.webp` (colour) and `<id>_n.webp` (weave and pile relief), made seamless from the swatch photos by `configurator-src/tools/make_textures.py`; Terra (corduroy) is generated. Tile sizes are estimates. For production, ask the mills for their digital texture files and true repeat sizes.
 - Look: physically based velvet (sheen that follows the cushion form), baked ambient occlusion from the model, key-light self-shadowing, soft contact shadows, studio environment lighting, neutral tone mapping for true colours.
-- Phones: horizontal drag turns the sofa, vertical swipes still scroll the page. No WebGL or no JavaScript: a short message shows instead of the 3D view.
+- Phones: horizontal drag turns the piece, vertical swipes still scroll the page. No WebGL or no JavaScript: a short message shows instead of the 3D view.
